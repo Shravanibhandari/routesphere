@@ -1,0 +1,4 @@
+# RouteSphere local prototype
+Windows: open Docker Desktop, extract ZIP, open PowerShell in this folder, copy `.env.example` to `.env`, run `docker compose up -d --build`. Open http://localhost:10100. Demo password RouteDemo123! for each role. Synthetic data only. Run `docker compose run --rm routing pytest -q` and `docker compose ps`. Stop with `docker compose down` (preserves database).
+Architecture: Next.js -> Express -> PostgreSQL; Express -> FastAPI route service. Redis is provisioned but not yet used. PostgreSQL owns shipment and GPS history. Latest GPS is selected by observed timestamp and event ID, not arrival order. Greedy route planner uses straight-line distance at 40 km/h; not a road router and may miss feasible solutions.
+This is a local prototype, not a completed assessment submission. Demo role login is not production authentication. See docs/assessment.md for gaps. Do not expose publicly.

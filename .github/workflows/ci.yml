@@ -1,0 +1,15 @@
+name: RouteSphere checks
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      - run: docker compose run --rm routing pytest -q
+      - run: docker compose up -d
+      - run: curl --retry 20 --retry-connrefused --retry-delay 3 --fail http://localhost:10101/health
+      - run: docker compose exec -T api npm test
+      - run: docker compose run --rm tracking pytest -q
+      - if: always()
+        run: docker compose logs --no-color

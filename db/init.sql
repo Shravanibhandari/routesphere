@@ -1,0 +1,12 @@
+CREATE TABLE shipments(id serial PRIMARY KEY, reference text UNIQUE NOT NULL, origin text NOT NULL, destination text NOT NULL, customer text NOT NULL, weight numeric CHECK(weight>0), status text NOT NULL DEFAULT 'Created' CHECK(status IN ('Created','Assigned','In transit','Delivered')), driver text, vehicle text, due timestamptz DEFAULT now()+interval '1 day', proof text);
+CREATE TABLE vehicles(id serial PRIMARY KEY, name text UNIQUE, capacity numeric CHECK(capacity>0), status text);
+CREATE TABLE drivers(id serial PRIMARY KEY, name text UNIQUE, status text);
+CREATE TABLE gps(id text PRIMARY KEY, shipment int REFERENCES shipments, lat double precision CHECK(lat BETWEEN -90 AND 90), lon double precision CHECK(lon BETWEEN -180 AND 180), observed timestamptz NOT NULL);
+CREATE INDEX gps_latest ON gps(shipment,observed DESC,id DESC);
+CREATE TABLE maintenance(id serial PRIMARY KEY, vehicle text REFERENCES vehicles(name), detail text NOT NULL);
+CREATE TABLE history(id serial PRIMARY KEY, shipment int REFERENCES shipments, status text, created timestamptz DEFAULT now());
+INSERT INTO vehicles(name,capacity,status) VALUES ('MH31-2048',1500,'Available'),('MH31-9082',3000,'Available'),('MH12-7120',2000,'Available');
+INSERT INTO drivers(name,status) VALUES ('Aarav','Available'),('Meera','Available'),('Kabir','Available');
+INSERT INTO shipments(reference,origin,destination,customer,weight,status) VALUES ('RS-1001','Nagpur','Pune','customer',450,'Created'),('RS-1002','Mumbai','Nashik','customer',700,'Created'),('RS-1003','Pune','Surat','customer',220,'Created');
+CREATE UNIQUE INDEX active_vehicle ON shipments(vehicle) WHERE status IN ('Assigned','In transit');
+CREATE UNIQUE INDEX active_driver ON shipments(driver) WHERE status IN ('Assigned','In transit');

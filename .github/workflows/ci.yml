@@ -1,15 +1,48 @@
-name: RouteSphere checks
+﻿name: RouteSphere checks
+
 on: [push, pull_request]
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose build
-      - run: docker compose run --rm routing pytest -q
-      - run: docker compose up -d
-      - run: curl --retry 20 --retry-connrefused --retry-delay 3 --fail http://localhost:10101/health
-      - run: docker compose exec -T api npm test
-      - run: docker compose run --rm tracking pytest -q
-      - if: always()
+
+      - name: Configure environment
+        run: cp .env.example .env
+
+      - name: Validate Docker configuration
+        run: docker compose config --quiet
+
+      - name: Build Docker images
+        run: docker compose build
+
+      - name: Start services
+        run: docker compose up -d
+
+      - name: Wait for backend
+        run: |
+          curl --retry 30 --retry-all-errors --retry-delay 3 --fail http://localhost:10101/health
+
+      - name: Backend tests
+        run: docker compose exec -T api npm test
+
+      - name: Routing tests
+        run: docker compose run --rm -T routing pytest -q
+
+      - name: Tracking tests
+        run: docker compose run --rm -T tracking pytest -q
+
+      - name: Container status
+        if: always()
+        run: docker compose ps -a
+
+      - name: Docker logs
+        if: always()
         run: docker compose logs --no-color
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v
